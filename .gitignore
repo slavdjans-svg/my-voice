@@ -1,0 +1,9 @@
+.private/
+profiles/
+*.private.*
+my-voice-v*.md
+my-voice-v*.json
+.env*
+.DS_Store
+Thumbs.db
+__pycache__/
