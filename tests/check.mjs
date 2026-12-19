@@ -14,6 +14,9 @@ assert.match(read(dir + 'skills/my-voice/SKILL.md'), /^---\r?\nname: my-voice\r?
 const html = read('MY-VOICE.html');
 assert.ok(html.includes("default-src 'none'"));
 assert.doesNotMatch(html, /https?:|fetch\(|localStorage|XMLHttpRequest/);
+assert.ok(html.includes('· '+portable.version));
+assert.ok(read(dir+'skills/my-voice/SKILL.md').includes('# MY VOICE · '+portable.version));
+const navigator = {};
 class Element {
   children = [];
   value = '';
@@ -32,7 +35,7 @@ const document = {
 };
 const URLmock = {createObjectURL(blob) { saved = blob; }, revokeObjectURL() {}};
 runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1], {
-  document, Blob, URL:URLmock, navigator:{}, confirm:()=>true, setTimeout:f=>f()
+  document, Blob, URL:URLmock, navigator, confirm:()=>true, setTimeout:f=>f()
 });
 assert.ok(el.back.disabled && el.next.disabled);
 el.context.value = 'Рабочие сообщения';
@@ -54,6 +57,29 @@ await el.copy.click();
 assert.ok(el.card.selected);
 el.save.click();
 assert.equal(await saved.text(),el.card.value);
+const card = el.card.value;
+await el.install.click();
+assert.ok(el.manual.selected && !el.manual.hidden);
+const request=el.manual.value;
+assert.ok(request.endsWith(card));
+assert.match(request,/дождись моего согласия/);
+assert.match(request,/Напиши как я/);
+assert.equal(el.card.value,card);
+let clipboard;
+navigator.clipboard={writeText: async value=>{clipboard=value}};
+await el.install.click();
+assert.equal(clipboard,request);
+assert.ok(el.manual.hidden && !el.manual.value);
+await el.copy.click();
+assert.equal(clipboard,card);
+el.card.value='  ';
+await el.install.click();
+assert.equal(clipboard,card);
+assert.match(el.alerts.textContent,/заполните/);
+el.card.value=card;
+delete navigator.clipboard;
+await el.install.click();
 el.reset.click();
+assert.ok(el.manual.hidden && !el.manual.value);
 assert.ok(el.next.disabled && !el.card.value && el.result.hidden);
-console.log('OK: plugin manifests, selections, custom text, revision, copy fallback, export and reset.');
+console.log('OK: plugin manifests, selections, custom text, revision, install request, clipboard, fallback, export and reset.');
