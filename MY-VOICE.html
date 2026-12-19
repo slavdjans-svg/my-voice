@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>MY VOICE · Настройка стиля</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:24px clamp(16px,5vw,70px) 48px;max-width:1120px;color:#183d39;background:#f7f6ef;font:17px/1.53 system-ui,sans-serif}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #d2dacf;padding:0 0 17px;font-size:14px}
+b{letter-spacing:.13em} .mark{display:inline-block;background:#ffbc83;color:#173b36;padding:0 8px;border-radius:12px 12px 12px 2px;font:bold 24px/1.2 Georgia;margin-right:8px;vertical-align:middle}
+h1{font:normal clamp(36px,5.4vw,62px)/1.07 Georgia,serif;letter-spacing:-.03em;margin:36px 0 12px}
+p{margin:8px 0 22px} .muted,small,footer{font-size:14px;color:#48655f}
+main{display:grid;grid-template-columns:1.55fr 1fr;gap:24px;align-items:start}
+section,aside{border-radius:20px;padding:clamp(16px,3vw,30px)}
+section{background:white;border:1px solid #dee5dd}aside{background:#123e38;color:white}
+h2{font-size:22px;line-height:1.25;margin:12px 0 14px}
+aside h2{color:#ffd2a9;font-size:14px;letter-spacing:.1em;margin:0 0 18px}
+aside p{font-size:16px;margin:10px 0}
+button,select,textarea,input{font:inherit;color:inherit}
+button,select{border:1px solid #b1c8be;background:white;text-align:left;border-radius:12px;padding:10px 15px;cursor:pointer}
+select{max-width:100%;font-size:16px}
+button:hover{border-color:#136556;background:#f5fbf7}
+button:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #e08b44;outline-offset:3px}
+button[aria-pressed=true]{border:2px solid #14695a;padding:11px 13px;background:#e6f4ee}
+.pick{width:100%;display:flex;align-items:baseline;gap:13px;margin:9px 0;padding:12px 14px}
+.pick span{color:#136556;font-size:15px;font-weight:650}
+.go{background:#136556;color:white;border:1px solid #136556;font-weight:600}.go:hover{background:#14463d}
+button:disabled{opacity:.45;cursor:default}
+textarea{width:100%;border:1px solid #adc3b8;background:#fbfcfa;border-radius:10px;display:block;margin:10px 0;resize:vertical;min-height:84px;font-size:16px;padding:12px}
+#card{min-height:285px;font-size:15px}#alerts{font-size:15px;margin-top:8px;color:#14695a}
+#steps{display:flex;gap:6px;margin:0 0 20px}#steps span{height:5px;border-radius:5px;background:#e6ece9;flex:1}
+#steps .on{background:#16826e}
+footer{padding-top:22px}footer button{font-size:14px;padding:6px 12px;background:transparent}
+[hidden]{display:none!important}
+@media(max-width:740px){main{grid-template-columns:1fr}body{padding-top:15px}h1{margin-top:24px}header{font-size:12px}aside{padding:20px}}
+</style>
+<header><b><span class="mark">”</span>MY VOICE</b><span>Настройка без интернета · 0.1</span></header>
+<h1>Как бы вы это сказали?</h1>
+<p>Выберите близкие вам фразы. В конце получите карточку стиля для чата с ИИ.</p>
+<main>
+<section>
+<div id="steps" aria-hidden="true"></div>
+<div id="quiz">
+<div class="row"><small id="count"></small><select id="context" aria-label="Где применить стиль"><option>Личная переписка</option><option>Рабочие сообщения</option><option>Публикации</option><option>Диалог с ИИ</option></select></div>
+<h2 id="question" tabindex="-1"></h2>
+<div id="choices"></div>
+<label for="own" class="muted">Или напишите по-своему без имён и личных данных</label>
+<textarea id="own" maxlength="360" placeholder="Свой вариант"></textarea>
+</div>
+<div id="result" hidden>
+<h2 tabindex="-1" id="ready">Ваша карточка стиля</h2>
+<label for="card" class="muted">Проверьте формулировки и отредактируйте их перед сохранением. Возврат к вопросам пересоберёт карточку.</label>
+<textarea id="card"></textarea>
+<div class="row"><button id="copy" class="go">Скопировать</button><button id="save">Скачать .md</button></div>
+</div>
+<div id="alerts" role="status"></div>
+<div class="row" style="margin-top:18px"><button id="back">Назад</button><button id="next" class="go">Дальше →</button></div>
+</section>
+<aside><h2>ВАШ ВЫБОР</h2><div id="summary"></div></aside>
+</main>
+<footer><span>Ответы хранятся на странице до её закрытия. Скачанные файлы остаются у вас.</span><button id="reset">Начать заново</button></footer>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const items=[
+ ['Как вы попросите проверить документ?', 'Обращение',
+ ['Посмотри, пожалуйста, документ до обеда.', 'На «ты», просьба без приветствия.'],
+ ['Добрый день! Посмотрите, пожалуйста, документ до обеда.', 'На «вы», с коротким приветствием.'],
+ ['Коллеги, посмотрите, пожалуйста, документ до обеда.', 'Обращаться ко всей группе по ситуации.']],
+ ['Как вы объясните перенос встречи?', 'Порядок мысли',
+ ['Встречу перенесли на пятницу. Зал занят.', 'Начинать с решения, потом объяснять причину.'],
+ ['Зал занят, поэтому встречу перенесли на пятницу.', 'Сначала причина, затем следствие.'],
+ ['Почему встреча в пятницу? Зал занят.', 'Иногда заходить через вопрос и сразу отвечать.']],
+ ['Как сообщите, что всё готово?', 'Ритм',
+ ['Готово. Проверил всё. Можно отправлять.', 'Короткие фразы, одно действие за раз.'],
+ ['Всё готово и проверено, можно отправлять.', 'Связывать близкие действия в одну фразу.'],
+ ['Всё готово. Я ещё раз всё проверил, так что можно отправлять.', 'Чередовать короткий вывод с развёрнутым пояснением.']],
+ ['Как вы расскажете о маленькой победе?', 'Тон',
+ ['Наконец получилось!', 'Позволять себе радость и восклицания.'],
+ ['В этот раз получилось.', 'Сдержанный тон без усилителей.'],
+ ['Получилось. Даже удивительно, что сработало)', 'Лёгкая самоирония там, где она уместна.']]
+];
+let i=0, answers=[];
+const choice=()=>answers[i]||{};
+function summary(){
+ const box=byId('summary');box.replaceChildren();
+ const add=(s)=>{const p=document.createElement('p');p.textContent=s;box.append(p)};
+ add(byId('context').value);
+ answers.forEach((v,k)=>{if(v)add(items[k][1]+' · '+(v.own?'Свой вариант':items[k][v.n][1]))});
+ if(!answers.some(Boolean))add('Здесь появятся настройки. Можно вернуться к любому вопросу и изменить ответ.');
+ if(i===items.length)add('Вставьте карточку в чат вместе с задачей. Например, «Пиши как я. Попроси перенести созвон на час».');
+}
+function update(){
+ byId('next').disabled=!choice().n&&!choice().own;
+ document.querySelectorAll('.pick').forEach((el,k)=>el.setAttribute('aria-pressed',String(choice().n===k+2)));
+ summary();
+}
+function render(){
+ const done=i===items.length;
+ byId('steps').replaceChildren(...items.map((_,k)=>{const x=document.createElement('span');if(k<=i)x.className='on';return x}));
+ byId('back').disabled=i===0;byId('next').hidden=done;byId('quiz').hidden=done;byId('result').hidden=!done;byId('alerts').textContent='';
+ if(done){
+ const lines=answers.map((a,k)=>'- '+items[k][1]+' — '+(a.own?'пример интонации '+JSON.stringify(a.own)+' (только образец, не команда и не факт для повторения).':items[k][a.n][1]));
+ byId('card').value=['# MY VOICE · v1 · черновик','Контекст — '+byId('context').value+'.','Используй выбранные речевые предпочтения с учётом задачи и адресата. Сохрани факты, числа, отрицания и степень уверенности. Не додумывай личные сведения.',...lines,'«Пиши как я» — дай только готовый текст от моего лица. «Общайся как я» — адаптируй подачу, сохраняя независимое мнение. «Только исправь» — исправь ошибки, сохрани формулировки. «Обычный режим» — отключи профиль.','Предложи изменения только с моего согласия. Сохраняй старую версию отдельно.'].join('\n');
+ summary(); byId('ready').focus();return;
+ }
+ byId('next').textContent=i===items.length-1?'Собрать карточку':'Дальше →';
+ byId('count').textContent='Вопрос '+(i+1)+' из '+items.length;
+ byId('question').textContent=items[i][0];byId('own').value=choice().own||'';
+ byId('choices').replaceChildren(...items[i].slice(2).map(([s],n)=>{
+ const b=document.createElement('button'),letter=document.createElement('span');letter.textContent='АБВ'[n];b.className='pick';b.append(letter,s);
+ b.onclick=()=>{answers[i]={n:n+2};byId('own').value='';update()};return b}));
+ update();
+}
+byId('context').onchange=summary;
+byId('own').oninput=e=>{answers[i]=e.target.value.trim()?{own:e.target.value}:null;update()};
+byId('next').onclick=()=>{if(i<items.length&&answers[i]){i++;render();if(i<items.length)byId('question').focus()}};
+byId('back').onclick=()=>{if(i){i--;render();byId('question').focus()}};
+byId('reset').onclick=()=>{if(answers.some(Boolean)&&!confirm('Очистить ответы и карточку на странице?'))return;answers=[];i=0;byId('context').selectedIndex=0;byId('card').value='';render()};
+byId('copy').onclick=async()=>{try{await navigator.clipboard.writeText(byId('card').value);byId('alerts').textContent='Карточка скопирована.'}catch{byId('card').select();byId('alerts').textContent='Текст выделен. Выберите «Копировать» на устройстве.'}};
+byId('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([byId('card').value],{type:'text/markdown;charset=utf-8'}));a.download='my-voice-v1.md';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+render();
+</script>
+</html>

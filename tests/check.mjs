@@ -1,0 +1,59 @@
+// Run with Node.js 20+. Exercise the inline script against a minimal DOM.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+const packageInfo = JSON.parse(read('.agents/plugins/marketplace.json')).plugins[0];
+const dir = packageInfo.source.path + '/';
+const portable = JSON.parse(read(dir + 'plugin.json'));
+const codex = JSON.parse(read(dir + '.codex-plugin/plugin.json'));
+assert.equal(portable.name, packageInfo.name);
+assert.equal(codex.version, portable.version);
+assert.deepEqual(portable.extensions['com.openai'].interface, codex.interface);
+assert.match(read(dir + 'skills/my-voice/SKILL.md'), /^---\r?\nname: my-voice\r?\n/);
+const html = read('MY-VOICE.html');
+assert.ok(html.includes("default-src 'none'"));
+assert.doesNotMatch(html, /https?:|fetch\(|localStorage|XMLHttpRequest/);
+class Element {
+  children = [];
+  value = '';
+  replaceChildren(...elements) { this.children = elements; }
+  append(...elements) { this.children.push(...elements); }
+  setAttribute(name, val) { this[name] = val; }
+  focus() {}
+  select() { this.selected = true; }
+  click() { if (!this.disabled && !this.hidden) return this.onclick?.(); }
+}
+const el = Object.fromEntries([...html.matchAll(/\bid="([^"]+)"/g)].map(m=>[m[1],new Element()]));
+let saved;
+const document = {
+  getElementById: id => el[id], createElement: () => new Element(),
+  querySelectorAll: selector => { assert.equal(selector,'.pick'); return el.choices.children; }
+};
+const URLmock = {createObjectURL(blob) { saved = blob; }, revokeObjectURL() {}};
+runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1], {
+  document, Blob, URL:URLmock, navigator:{}, confirm:()=>true, setTimeout:f=>f()
+});
+assert.ok(el.back.disabled && el.next.disabled);
+el.context.value = 'Рабочие сообщения';
+el.context.onchange();
+for (let n=0;n<4;n++) {
+  assert.equal(el.choices.children.length,3);
+  el.choices.children[n%3].click();
+  if(n===2) el.own.oninput({target:{value:'Свой <img> текст'}});
+  el.next.click();
+}
+assert.match(el.card.value,/Свой <img> текст/);
+assert.match(el.card.value,/Рабочие сообщения/);
+el.back.click();
+el.choices.children[2].click();
+el.next.click();
+assert.match(el.card.value,/самоирония/);
+el.card.value += '\nПравка';
+await el.copy.click();
+assert.ok(el.card.selected);
+el.save.click();
+assert.equal(await saved.text(),el.card.value);
+el.reset.click();
+assert.ok(el.next.disabled && !el.card.value && el.result.hidden);
+console.log('OK: plugin manifests, selections, custom text, revision, copy fallback, export and reset.');

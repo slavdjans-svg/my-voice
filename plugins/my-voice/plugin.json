@@ -1,0 +1,25 @@
+{
+  "name": "my-voice",
+  "version": "0.1.0",
+  "description": "Настройте манеру письма и диалога по своим сообщениям или короткому интервью.",
+  "author": {
+    "name": "MY VOICE contributors"
+  },
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "MY VOICE",
+        "shortDescription": "Пишите с ИИ своими словами",
+        "longDescription": "Выберите близкие вам фразы, проверьте пробный текст и получите переносимый профиль. Редактируйте черновики или общайтесь в привычном ритме.",
+        "developerName": "MY VOICE contributors",
+        "category": "Productivity",
+        "brandColor": "#106D60",
+        "defaultPrompt": [
+          "Настрой MY VOICE без примеров.",
+          "Настрой MY VOICE по моим сообщениям.",
+          "Пиши как я по моей карточке MY VOICE."
+        ]
+      }
+    }
+  }
+}

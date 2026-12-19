@@ -1,0 +1,4 @@
+interface:
+  display_name: "MY VOICE"
+  short_description: "Настройте свой стиль письма и общения с ИИ"
+  default_prompt: "Запусти $my-voice и помоги мне настроить стиль по моим примерам или короткому диалогу."
